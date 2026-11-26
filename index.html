@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14532d"><link rel="manifest" href="manifest.webmanifest">
+<title>আমার ব্যবসা</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,"Noto Sans Bengali",sans-serif;background:#f3f6f4;color:#17251c}
+header{background:#14532d;color:white;padding:20px 16px}header h1{margin:0;font-size:24px}header p{margin:6px 0 0}
+main{max-width:760px;margin:auto;padding:14px}.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+button{border:0;border-radius:9px;padding:11px 14px;background:#166534;color:white;font-weight:600;cursor:pointer}
+.tabs button{background:#dce9df;color:#14532d}.tabs button.active{background:#14532d;color:white}
+.card{background:white;border-radius:13px;padding:15px;margin:12px 0;box-shadow:0 1px 5px #0001}
+label{display:block;font-size:14px;margin:9px 0 4px}input,select{width:100%;padding:11px;border:1px solid #cbd5ce;border-radius:8px;font:inherit}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.muted{color:#64746a;font-size:13px}.item{border-top:1px solid #e5ebe6;padding:10px 0}.amount{font-weight:700}.danger{background:#b91c1c}.hidden{display:none}
+</style>
+</head>
+<body>
+<header><h1>আমার ব্যবসা</h1><p>সহজ ব্যবসার হিসাব ও বাকি খাতা</p></header>
+<main>
+<div class="tabs">
+<button class="active" data-tab="home">হোম</button><button data-tab="people">ক্রেতা/সরবরাহকারী</button><button data-tab="ledger">পাওনা-দেনা</button><button data-tab="costs">আয়-খরচ</button>
+</div>
+<section id="home" class="panel">
+<div class="card"><h2>ব্যবসার সারাংশ</h2><div class="grid"><div>মোট পাওনা<br><strong id="recv">৳০</strong></div><div>মোট দেনা<br><strong id="pay">৳০</strong></div></div><p class="muted">তথ্য এই ফোন/ব্রাউজারেই সংরক্ষিত থাকবে। নিয়মিত ব্যাকআপ নিন।</p></div>
+<div class="card"><h3>ডেটা ব্যাকআপ</h3><button onclick="backup()">ব্যাকআপ ডাউনলোড</button><label>ব্যাকআপ ফাইল ফিরিয়ে আনুন</label><input type="file" id="restore" accept="application/json"></div>
+</section>
+<section id="people" class="panel hidden"><div class="card"><h2>নতুন ব্যক্তি যোগ করুন</h2>
+<label>নাম</label><input id="pname" placeholder="নাম লিখুন"><label>মোবাইল নম্বর</label><input id="phone" inputmode="tel" placeholder="01XXXXXXXXX"><label>ধরন</label><select id="ptype"><option>ক্রেতা</option><option>সরবরাহকারী</option><option>অন্যান্য</option></select><p><button onclick="addPerson()">সংরক্ষণ</button></p></div><div class="card"><h3>তালিকা</h3><div id="peopleList"></div></div></section>
+<section id="ledger" class="panel hidden"><div class="card"><h2>পাওনা বা দেনা লিখুন</h2><label>ব্যক্তি</label><select id="who"></select><label>ধরন</label><select id="kind"><option value="recv">আমি পাব (পাওনা)</option><option value="pay">আমি দেব (দেনা)</option></select><label>টাকার পরিমাণ</label><input id="money" type="number" min="0" placeholder="যেমন ৫০০"><label>বিবরণ</label><input id="memo" placeholder="যেমন পণ্য বিক্রি"><p><button onclick="addLedger()">হিসাব যোগ করুন</button></p></div><div class="card"><h3>হিসাবের তালিকা</h3><div id="ledgerList"></div></div></section>
+<section id="costs" class="panel hidden"><div class="card"><h2>আয় বা খরচ যোগ করুন</h2><label>ধরন</label><select id="ctype"><option value="income">আয়</option><option value="expense">খরচ</option></select><label>পরিমাণ</label><input id="camount" type="number" min="0"><label>বিবরণ</label><input id="cdesc" placeholder="বিবরণ"><p><button onclick="addCost()">সংরক্ষণ</button></p></div><div class="card"><h3>আয়-খরচের তালিকা</h3><div id="costList"></div></div></section>
+</main>
+<script>
+const key='amarBusinessData';let db=JSON.parse(localStorage.getItem(key)||'{"people":[],"ledger":[],"costs":[]}');
+function save(){localStorage.setItem(key,JSON.stringify(db));render()}
+document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{document.querySelectorAll('.panel').forEach(p=>p.classList.add('hidden'));document.getElementById(b.dataset.tab).classList.remove('hidden');document.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('active',x===b))});
+function taka(n){return '৳'+Number(n||0).toLocaleString('bn-BD')}
+function addPerson(){let name=pname.value.trim();if(!name)return alert('নাম লিখুন');db.people.push({id:Date.now(),name,phone:phone.value,type:ptype.value});pname.value='';phone.value='';save()}
+function addLedger(){let amount=Number(money.value);if(!who.value||amount<=0)return alert('ব্যক্তি ও সঠিক টাকার পরিমাণ দিন');db.ledger.push({id:Date.now(),person:Number(who.value),kind:kind.value,amount,memo:memo.value,date:new Date().toLocaleDateString('bn-BD')});money.value='';memo.value='';save()}
+function addCost(){let amount=Number(camount.value);if(amount<=0)return alert('সঠিক টাকার পরিমাণ দিন');db.costs.push({id:Date.now(),kind:ctype.value,amount,desc:cdesc.value,date:new Date().toLocaleDateString('bn-BD')});camount.value='';cdesc.value='';save()}
+function del(arr,id){if(confirm('এই তথ্য মুছবেন?')){db[arr]=db[arr].filter(x=>x.id!==id);save()}}
+function render(){who.innerHTML=db.people.map(p=>`<option value="${p.id}">${esc(p.name)} (${esc(p.type)})</option>`).join('');peopleList.innerHTML=db.people.map(p=>`<div class="item"><b>${esc(p.name)}</b> · ${esc(p.type)}<br>${esc(p.phone)} <button class="danger" onclick="del('people',${p.id})">মুছুন</button></div>`).join('')||'এখনো কেউ যোগ করা হয়নি';ledgerList.innerHTML=db.ledger.map(x=>{let p=db.people.find(p=>p.id===x.person);return `<div class="item">${esc(p?.name||'মুছে ফেলা ব্যক্তি')} · ${x.kind==='recv'?'পাওনা':'দেনা'} · <span class="amount">${taka(x.amount)}</span><br>${esc(x.memo)} · ${x.date}<button class="danger" onclick="del('ledger',${x.id})">মুছুন</button></div>`}).join('')||'কোনো হিসাব নেই';costList.innerHTML=db.costs.map(x=>`<div class="item">${x.kind==='income'?'আয়':'খরচ'} · ${taka(x.amount)}<br>${esc(x.desc)} · ${x.date}<button class="danger" onclick="del('costs',${x.id})">মুছুন</button></div>`).join('')||'কোনো তথ্য নেই';recv.textContent=taka(db.ledger.filter(x=>x.kind==='recv').reduce((a,x)=>a+x.amount,0));pay.textContent=taka(db.ledger.filter(x=>x.kind==='pay').reduce((a,x)=>a+x.amount,0))}
+function esc(s){return String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function backup(){let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(db,null,2)],{type:'application/json'}));a.download='amar-business-backup.json';a.click();URL.revokeObjectURL(a.href)}
+restore.onchange=async e=>{try{db=JSON.parse(await e.target.files[0].text());save();alert('ব্যাকআপ ফিরিয়ে আনা হয়েছে')}catch{alert('ফাইলটি সঠিক ব্যাকআপ নয়')}};
+render();if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js'));
+</script></body></html>
